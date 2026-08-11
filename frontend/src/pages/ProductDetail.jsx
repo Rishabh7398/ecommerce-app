@@ -4,6 +4,7 @@ import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
 import StarRating from "../components/StarRating.jsx";
+import ProductImageGallery from "../components/ProductImageGallery.jsx";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -85,7 +86,7 @@ export default function ProductDetail() {
     <div className="product-detail page-pad">
       <div className="pd-top">
         <div className="pd-images">
-          <img src={product.images[0]} alt={product.name} />
+          <ProductImageGallery images={product.images} name={product.name} />
         </div>
         <div className="pd-info">
           <h1>{product.name}</h1>

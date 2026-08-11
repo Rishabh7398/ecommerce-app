@@ -1,10 +1,12 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../api/axios.js";
+import ImageUploader from "../../components/ImageUploader.jsx";
 
 const emptyForm = {
   name: "", description: "", brand: "", category: "",
-  price: "", mrp: "", stock: "", images: "",
+  price: "", mrp: "", stock: "", images: [],
 };
 
 export default function AdminProducts() {
@@ -17,7 +19,6 @@ export default function AdminProducts() {
 
   const load = () => {
     setLoading(true);
-    // limit=100 so the admin table shows the whole catalog, not just page 1
     api.get("/products", { params: { limit: 100 } })
       .then((res) => setProducts(res.data.products))
       .finally(() => setLoading(false));
@@ -40,7 +41,7 @@ export default function AdminProducts() {
       price: p.price,
       mrp: p.mrp,
       stock: p.stock,
-      images: p.images.join(", "),
+      images: p.images,
     });
     setEditingId(p._id);
     setShowForm(true);
@@ -50,12 +51,15 @@ export default function AdminProducts() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (form.images.length === 0) {
+      setError("Add at least one product photo");
+      return;
+    }
     const payload = {
       ...form,
       price: Number(form.price),
       mrp: Number(form.mrp),
       stock: Number(form.stock),
-      images: form.images.split(",").map((s) => s.trim()).filter(Boolean),
     };
     try {
       if (editingId) {
@@ -110,8 +114,7 @@ export default function AdminProducts() {
             <input placeholder="MRP (₹)" type="number" required value={form.mrp}
               onChange={(e) => setForm({ ...form, mrp: e.target.value })} />
           </div>
-          <input placeholder="Image URLs, comma-separated" required value={form.images}
-            onChange={(e) => setForm({ ...form, images: e.target.value })} />
+          <ImageUploader images={form.images} onChange={(imgs) => setForm({ ...form, images: imgs })} />
           <div className="form-row">
             <button type="submit" className="btn-primary">
               {editingId ? "Save Changes" : "Create Product"}
