@@ -35,6 +35,7 @@ export default function Navbar() {
         {user ? (
           <>
             <Link to="/orders">My Orders</Link>
+            {user.role === "admin" && <Link to="/admin">Admin Dashboard</Link>}
             <span className="hello">Hi, {user.name.split(" ")[0]}</span>
             <button className="link-btn" onClick={logout}>Logout</button>
           </>

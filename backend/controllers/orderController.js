@@ -2,8 +2,7 @@ import Order from "../models/Order.js";
 import Cart from "../models/Cart.js";
 import Product from "../models/Product.js";
 
-// @route  POST /api/orders   (protected)
-// body: { shippingAddress, paymentMethod: "COD"|"UPI", upiId? }
+
 export const placeOrder = async (req, res, next) => {
   try {
     const { shippingAddress, paymentMethod, upiId } = req.body;
@@ -16,7 +15,6 @@ export const placeOrder = async (req, res, next) => {
       return res.status(400).json({ message: "Your cart is empty" });
     }
 
-    // Verify stock and build order line items
     const orderItems = [];
     for (const item of cart.items) {
       const product = item.product;
@@ -36,9 +34,7 @@ export const placeOrder = async (req, res, next) => {
     const shippingPrice = itemsPrice > 999 ? 0 : 49; // free shipping over ₹999
     const totalPrice = itemsPrice + shippingPrice;
 
-    // Mock UPI payment: in production, replace this with a real payment gateway
-    // (Razorpay / PayU / a UPI PSP) and verify the payment server-side before
-    // marking the order paid. See GUIDE.md "Real Payments" note.
+  
     let paymentStatus = "pending";
     let upiTransactionId;
     if (paymentMethod === "UPI") {
@@ -63,12 +59,10 @@ export const placeOrder = async (req, res, next) => {
       estimatedDeliveryDate,
     });
 
-    // Decrement stock
     for (const item of cart.items) {
       await Product.findByIdAndUpdate(item.product._id, { $inc: { stock: -item.quantity } });
     }
 
-    // Empty the cart
     cart.items = [];
     await cart.save();
 
@@ -77,8 +71,14 @@ export const placeOrder = async (req, res, next) => {
     next(error);
   }
 };
-
-// @route  GET /api/orders/mine   (protected) — order history for the logged-in user
+export const getAllOrders = async (req, res, next) => {
+  try {
+    const orders = await Order.find().sort({ createdAt: -1 }).populate("user", "name email");
+    res.json(orders);
+  } catch (error) {
+    next(error);
+  }
+};
 export const getMyOrders = async (req, res, next) => {
   try {
     const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
@@ -88,7 +88,6 @@ export const getMyOrders = async (req, res, next) => {
   }
 };
 
-// @route  GET /api/orders/:id   (protected)
 export const getOrderById = async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);
@@ -103,8 +102,6 @@ export const getOrderById = async (req, res, next) => {
   }
 };
 
-// @route  PUT /api/orders/:id/status   (admin only) — advance order status
-// body: { status: "shipped"|"out_for_delivery"|"delivered"|"cancelled" }
 export const updateOrderStatus = async (req, res, next) => {
   try {
     const { status } = req.body;
@@ -120,7 +117,6 @@ export const updateOrderStatus = async (req, res, next) => {
   }
 };
 
-// @route  PUT /api/orders/:id/cancel   (protected) — cancel before it ships
 export const cancelOrder = async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);
@@ -143,8 +139,7 @@ export const cancelOrder = async (req, res, next) => {
   }
 };
 
-// @route  PUT /api/orders/:id/return   (protected) — request a return
-// body: { reason }
+
 export const requestReturn = async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);

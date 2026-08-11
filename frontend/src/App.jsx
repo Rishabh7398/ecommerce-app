@@ -1,3 +1,7 @@
+import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
+import AdminProducts from "./pages/admin/AdminProducts.jsx";
+import AdminOrders from "./pages/admin/AdminOrders.jsx";
+import AdminRoute from "./components/AdminRoute.jsx";
 import { Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -31,6 +35,18 @@ export default function App() {
         <Route
           path="/orders/:id"
           element={<ProtectedRoute><OrderDetail /></ProtectedRoute>}
+        />
+        <Route
+          path="/admin"
+          element={<AdminRoute><AdminDashboard /></AdminRoute>}
+        />
+        <Route
+          path="/admin/products"
+          element={<AdminRoute><AdminProducts /></AdminRoute>}
+        />
+        <Route
+          path="/admin/orders"
+          element={<AdminRoute><AdminOrders /></AdminRoute>}
         />
       </Routes>
     </>
