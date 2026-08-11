@@ -1,6 +1,6 @@
-import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
-import AdminProducts from "./pages/admin/AdminProducts.jsx";
-import AdminOrders from "./pages/admin/AdminOrders.jsx";
+import AdminDashboard from "./pages/Admin/AdminDashboard.jsx";
+import AdminProducts from "./pages/Admin/AdminProducts.jsx";
+import AdminOrders from "./pages/Admin/AdminOrders.jsx";
 import AdminRoute from "./components/AdminRoute.jsx";
 import { Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
