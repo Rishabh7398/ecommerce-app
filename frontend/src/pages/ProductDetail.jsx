@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import api from "../api/axios.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useCart } from "../context/CartContext.jsx";
+import StarRating from "../components/StarRating.jsx";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -14,7 +15,9 @@ export default function ProductDetail() {
   const [reviews, setReviews] = useState([]);
   const [qty, setQty] = useState(1);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: "" });
+  const [editingReviewId, setEditingReviewId] = useState(null);
   const [message, setMessage] = useState("");
+  const [reviewError, setReviewError] = useState("");
 
   const loadData = () => {
     api.get(`/products/${id}`).then((res) => setProduct(res.data));
@@ -22,6 +25,8 @@ export default function ProductDetail() {
   };
 
   useEffect(loadData, [id]);
+
+  const myReview = user ? reviews.find((r) => String(r.user) === String(user._id)) : null;
 
   const handleAddToCart = async () => {
     if (!user) return navigate("/login");
@@ -36,16 +41,42 @@ export default function ProductDetail() {
     navigate("/checkout");
   };
 
+  const startEditingReview = (review) => {
+    setReviewForm({ rating: review.rating, comment: review.comment });
+    setEditingReviewId(review._id);
+    setReviewError("");
+  };
+
+  const cancelEditingReview = () => {
+    setEditingReviewId(null);
+    setReviewForm({ rating: 5, comment: "" });
+    setReviewError("");
+  };
+
   const submitReview = async (e) => {
     e.preventDefault();
     if (!user) return navigate("/login");
+    setReviewError("");
     try {
-      await api.post(`/reviews/${id}`, reviewForm);
+      if (editingReviewId) {
+        await api.put(`/reviews/${editingReviewId}`, reviewForm);
+      } else {
+        await api.post(`/reviews/${id}`, reviewForm);
+      }
+      setEditingReviewId(null);
       setReviewForm({ rating: 5, comment: "" });
       loadData();
     } catch (err) {
-      alert(err.response?.data?.message || "Could not submit review");
+      setReviewError(err.response?.data?.message || "Could not submit review");
     }
+  };
+
+  const deleteReview = async (reviewId) => {
+    if (!window.confirm("Delete your review? This can't be undone.")) return;
+    await api.delete(`/reviews/${reviewId}`);
+    setEditingReviewId(null);
+    setReviewForm({ rating: 5, comment: "" });
+    loadData();
   };
 
   if (!product) return <p className="page-pad">Loading...</p>;
@@ -93,33 +124,58 @@ export default function ProductDetail() {
       <section className="reviews-section">
         <h2>Customer Reviews</h2>
 
-        <form className="review-form" onSubmit={submitReview}>
-          <select
-            value={reviewForm.rating}
-            onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}
-          >
-            {[5, 4, 3, 2, 1].map((r) => (
-              <option key={r} value={r}>{r} Star</option>
-            ))}
-          </select>
-          <textarea
-            placeholder="Write your review..."
-            required
-            value={reviewForm.comment}
-            onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-          />
-          <button type="submit">Submit Review</button>
-        </form>
+        {(!myReview || editingReviewId) && (
+          <form className="review-form" onSubmit={submitReview}>
+            <h4>{editingReviewId ? "Edit Your Review" : "Write a Review"}</h4>
+            <StarRating
+              rating={reviewForm.rating}
+              onChange={(star) => setReviewForm({ ...reviewForm, rating: star })}
+            />
+            <textarea
+              placeholder="Write your review..."
+              required
+              value={reviewForm.comment}
+              onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+            />
+            {reviewError && <p className="error">{reviewError}</p>}
+            <div className="form-row">
+              <button type="submit">{editingReviewId ? "Save Changes" : "Submit Review"}</button>
+              {editingReviewId && (
+                <button type="button" className="btn-secondary" onClick={cancelEditingReview}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+        )}
 
         <div className="review-list">
           {reviews.length === 0 && <p>No reviews yet. Be the first to review!</p>}
-          {reviews.map((r) => (
-            <div key={r._id} className="review-item">
-              <strong>{r.name}</strong> — ⭐ {r.rating}
-              <p>{r.comment}</p>
-              <span className="review-date">{new Date(r.createdAt).toLocaleDateString()}</span>
-            </div>
-          ))}
+          {reviews.map((r) => {
+            const isMine = user && String(r.user) === String(user._id);
+            return (
+              <div key={r._id} className="review-item">
+                <div className="review-item-header">
+                  <strong>{r.name}</strong>
+                  <StarRating rating={r.rating} readOnly size={16} />
+                  {isMine && <span className="badge-own">Your review</span>}
+                </div>
+                <p>{r.comment}</p>
+                <div className="review-item-footer">
+                  <span className="review-date">
+                    {new Date(r.createdAt).toLocaleDateString()}
+                    {r.updatedAt && r.updatedAt !== r.createdAt && " (edited)"}
+                  </span>
+                  {isMine && (
+                    <span className="review-item-actions">
+                      <button className="link-btn" onClick={() => startEditingReview(r)}>Edit</button>
+                      <button className="link-btn danger" onClick={() => deleteReview(r._id)}>Delete</button>
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>

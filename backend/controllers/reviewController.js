@@ -1,7 +1,6 @@
 import Review from "../models/Review.js";
 import Product from "../models/Product.js";
 
-// Recalculates a product's average rating from all its reviews
 const recalcProductRating = async (productId) => {
   const stats = await Review.aggregate([
     { $match: { product: productId } },
@@ -16,7 +15,6 @@ const recalcProductRating = async (productId) => {
   });
 };
 
-// @route  GET /api/reviews/:productId
 export const getReviews = async (req, res, next) => {
   try {
     const reviews = await Review.find({ product: req.params.productId }).sort({ createdAt: -1 });
@@ -26,7 +24,6 @@ export const getReviews = async (req, res, next) => {
   }
 };
 
-// @route  POST /api/reviews/:productId   (protected)
 export const createReview = async (req, res, next) => {
   try {
     const { rating, comment } = req.body;
@@ -47,8 +44,23 @@ export const createReview = async (req, res, next) => {
     next(error);
   }
 };
-
-// @route  DELETE /api/reviews/:id   (protected — own review only)
+export const updateReview = async (req, res, next) => {
+  try {
+    const { rating, comment } = req.body;
+    const review = await Review.findById(req.params.id);
+    if (!review) return res.status(404).json({ message: "Review not found" });
+    if (String(review.user) !== String(req.user._id)) {
+      return res.status(403).json({ message: "Not your review" });
+    }
+    if (rating !== undefined) review.rating = rating;
+    if (comment !== undefined) review.comment = comment;
+    await review.save();
+    await recalcProductRating(review.product);
+    res.json(review);
+  } catch (error) {
+    next(error);
+  }
+};
 export const deleteReview = async (req, res, next) => {
   try {
     const review = await Review.findById(req.params.id);
